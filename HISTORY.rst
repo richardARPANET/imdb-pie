@@ -6,7 +6,8 @@ Release History
 5.8.2 (unreleased)
 ++++++++++++++++++
 
-- Nothing changed yet.
+- Preserve Unicode title and name searches using public JSON suggestions without
+  API authentication; return no results for queries without letters or numbers.
 
 
 5.8.1 (2026-11-10)
