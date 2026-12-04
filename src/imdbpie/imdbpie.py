@@ -9,7 +9,6 @@ from datetime import date
 import tempfile
 import logging
 
-from text_unidecode import unidecode
 import requests
 from urllib.parse import urlencode, urljoin, quote
 from http import client as httplib
@@ -171,16 +170,17 @@ class Imdb(Auth):
             return False
 
     def _suggest_search(self, query):
-        # translates national characters into similar sounding latin characters
-        cleaned_query = unidecode(query)
-        query_encoded = quote(cleaned_query)
-        first_alphanum_char = self._query_first_alpha_num(cleaned_query)
-        path = '/suggests/{0}/{1}.json'.format(
-            first_alphanum_char, query_encoded
-        )
+        if not any(char.isalnum() for char in query):
+            return {'d': []}
+
+        # Public JSON suggestions accept Unicode without API credentials.
+        path = '/suggestion/x/{0}.json'.format(quote(query, safe=''))
         url = urljoin(SEARCH_BASE_URI, path)
-        search_results = self._get(url=url, query=query_encoded)
-        return search_results
+        response = self.session.get(
+            url, headers={'Accept-Language': self.locale}, timeout=30
+        )
+        response.raise_for_status()
+        return response.json()
 
     def search_for_name(self, name):
         logger.info('called search_for_name %s', name)
