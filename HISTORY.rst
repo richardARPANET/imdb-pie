@@ -6,8 +6,12 @@ Release History
 5.8.2 (unreleased)
 ++++++++++++++++++
 
-- Preserve Unicode title and name searches using public JSON suggestions without
-  API authentication; return no results for queries without letters or numbers.
+- Preserve Unicode title and name search queries using public JSON suggestions
+  without API authentication; return no results for queries without letters or
+  numbers.
+- Preserve Unicode combining marks (such as Devanagari vowel signs) in search
+  queries, remove the unused ``text-unidecode`` dependency, and document the
+  ``requests`` exceptions raised by search methods.
 
 
 5.8.1 (2026-11-10)

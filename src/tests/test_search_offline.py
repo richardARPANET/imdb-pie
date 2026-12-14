@@ -89,3 +89,28 @@ def test_search_sets_timeout_and_checks_status_before_decoding():
         headers={'Accept-Language': 'en_US'}, timeout=30,
     )
     session.get.return_value.json.assert_not_called()
+
+
+@pytest.mark.parametrize('method', ['search_for_title', 'search_for_name'])
+@pytest.mark.parametrize('query', ['हिंदी', 'e\u0301'])
+@responses.activate
+def test_search_preserves_combining_marks(method, query):
+    encoded = quote(query, safe='')
+    url = SEARCH_BASE_URI + '/suggestion/x/{0}.json'.format(encoded)
+    responses.get(url, json={'d': []})
+    assert getattr(Imdb(), method)(query) == []
+    assert len(responses.calls) == 1
+    assert responses.calls[0].request.url == url
+
+
+@pytest.mark.parametrize('query, expected', [
+    ('Mission: Impossible', 'Mission+Impossible'),
+    ('M*A*S*H', 'M+A+S+H'),
+    ('[REC]² (2009)', 'REC+²+2009'),
+    ('___', '___'),
+    ('!?/', ''),
+    ('हिंदी', 'हिंदी'),
+    ('e\u0301', 'e\u0301'),
+])
+def test_normalize_search_query(query, expected):
+    assert Imdb._normalize_search_query(query) == expected

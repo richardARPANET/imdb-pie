@@ -8,6 +8,7 @@ import time
 from datetime import date
 import tempfile
 import logging
+import unicodedata
 
 import requests
 from urllib.parse import urlencode, urljoin, quote
@@ -184,7 +185,7 @@ class Imdb(Auth):
 
     def search_for_name(self, name):
         logger.info('called search_for_name %s', name)
-        name = re.sub(r'\W+', '+', name).strip('+')
+        name = self._normalize_search_query(name)
         search_results = self._suggest_search(name)
         results = []
         for result in search_results.get('d', ()):
@@ -200,7 +201,7 @@ class Imdb(Auth):
 
     def search_for_title(self, title):
         logger.info('called search_for_title %s', title)
-        title = re.sub(r'\W+', '+', title).strip('+')
+        title = self._normalize_search_query(title)
         search_results = self._suggest_search(title)
         results = []
         for result in search_results.get('d', ()):
@@ -415,13 +416,22 @@ class Imdb(Auth):
             return False
 
     @staticmethod
-    def _query_first_alpha_num(query):
-        for char in query.lower():
-            if char.isalnum():
-                return char
-        raise ValueError(
-            'invalid query, does not contain any alphanumeric characters'
-        )
+    def _normalize_search_query(query):
+        words = []
+        current = []
+        for char in query:
+            if (
+                char.isalnum()
+                or char == '_'
+                or unicodedata.category(char).startswith('M')
+            ):
+                current.append(char)
+            elif current:
+                words.append(''.join(current))
+                current = []
+        if current:
+            words.append(''.join(current))
+        return '+'.join(words)
 
     @staticmethod
     def _title_not_found(msg=''):

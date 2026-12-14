@@ -24,6 +24,14 @@ Available methods
 NOTE: For each client method, if the resource cannot be found they will
 raise ``LookupError``, for any other API status codes > 399 the client will raise ``ImdbAPIError``.
 
+The search methods (``search_for_title`` and ``search_for_name``) use the public
+suggestion endpoint instead. HTTP failures raise ``requests.HTTPError``, timeouts
+raise ``requests.Timeout``, and invalid JSON raises
+``requests.exceptions.JSONDecodeError``. Queries with no letters or numbers return
+an empty list without making a request. Unicode queries are preserved, but results
+depend on IMDb's public suggestion index, so some localized names may return no
+results.
+
 +----------------------------------------------------------------+-----------------------------------+
 | Example                                                        | Description                       |
 +================================================================+===================================+

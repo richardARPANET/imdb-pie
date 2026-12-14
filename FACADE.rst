@@ -19,6 +19,9 @@ Exceptions
 
 For each method, if the resource cannot be found they will raise ``LookupError``,
 for any other API status codes > 399 the client will raise ``ImdbAPIError``.
+The search methods instead propagate ``requests`` exceptions from the public
+suggestion endpoint (``requests.HTTPError``, ``requests.Timeout``, or
+``requests.exceptions.JSONDecodeError``).
 
 Get a title
 -----------
