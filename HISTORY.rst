@@ -3,7 +3,7 @@
 Release History
 ---------------
 
-5.8.2 (unreleased)
+5.8.2 (2026-12-14)
 ++++++++++++++++++
 
 - Preserve Unicode title and name search queries using public JSON suggestions
