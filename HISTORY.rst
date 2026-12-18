@@ -3,7 +3,7 @@
 Release History
 ---------------
 
-5.8.3 (unreleased)
+5.8.3 (2026-12-18)
 ++++++++++++++++++
 
 - Fixed ``403 Client Error: Forbidden`` from every non-search method. IMDb stopped issuing

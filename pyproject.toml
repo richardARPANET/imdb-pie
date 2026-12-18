@@ -4,7 +4,7 @@ build-backend = 'setuptools.build_meta'
 
 [project]
 name = 'imdbpie'
-version = '5.8.3.dev0'
+version = '5.8.3'
 description = 'Python IMDB client using the IMDb GraphQL API.'
 readme = 'README.rst'
 requires-python = '>=3.10'
