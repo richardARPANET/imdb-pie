@@ -3,7 +3,7 @@
 Release History
 ---------------
 
-5.8.4 (unreleased)
+5.8.4 (2026-12-18)
 ++++++++++++++++++
 
 - Updated dependencies to address Dependabot alerts: require ``setuptools>=84.1.0``
