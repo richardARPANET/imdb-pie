@@ -6,7 +6,9 @@ Release History
 5.8.4 (unreleased)
 ++++++++++++++++++
 
-- Nothing changed yet.
+- Updated dependencies to address Dependabot alerts: require ``setuptools>=84.1.0``
+  (locked to 84.2.1), update ``pytest`` to 9.2.0, and replace ``brunette`` (which
+  pinned vulnerable ``black`` 21.12b0) with ``black`` 26.10.1.
 
 
 5.8.3 (2026-12-18)
