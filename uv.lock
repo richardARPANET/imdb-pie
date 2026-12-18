@@ -463,7 +463,7 @@ wheels = [
 
 [[package]]
 name = "imdbpie"
-version = "5.8.4"
+version = "5.8.5.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },
