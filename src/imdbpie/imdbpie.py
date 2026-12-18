@@ -11,12 +11,17 @@ import logging
 import unicodedata
 
 import requests
-from urllib.parse import urlencode, urljoin, quote
-from http import client as httplib
+from urllib.parse import urljoin, urlparse, quote
 
-from .constants import BASE_URI, SEARCH_BASE_URI
+from .constants import (
+    BASE_URI,
+    GRAPHQL_CLIENT_NAME,
+    GRAPHQL_URI,
+    SEARCH_BASE_URI,
+)
 from .auth import Auth
 from .exceptions import ImdbAPIError
+from .graphql import Fetcher
 
 logger = logging.getLogger(__name__)
 
@@ -339,17 +344,19 @@ class Imdb(Auth):
 
     def _get_cached(self, url, params=None):
         """``_get`` with a ``cache_ttl`` second memory cache."""
-        if not self.cache_ttl:
-            return self._get(url=url, params=params)
         key = (url, tuple(sorted((params or {}).items())))
+        return self._cached(key, lambda: self._get(url=url, params=params))
+
+    def _cached(self, key, fetch):
+        if not self.cache_ttl:
+            return fetch()
         cached = self._resource_cache.get(key)
         now = time.monotonic()
         if cached is not None and cached[0] > now:
             # Hand out a copy so callers cannot mutate the cached payload.
             return copy.deepcopy(cached[1])
-        resource = self._get(url=url, params=params)
+        resource = fetch()
         if resource is not None:
-            # Do not cache error responses, they clear up on the next call.
             self._evict_cache(now)
             self._resource_cache[key] = (
                 now + self.cache_ttl,
@@ -358,28 +365,41 @@ class Imdb(Auth):
         return resource
 
     def _get(self, url, query=None, params=None):
-        headers = {'Accept-Language': self.locale}
-        if params:
-            full_url = '{0}?{1}'.format(url, urlencode(params))
-        else:
-            full_url = url
-        headers.update(self.get_auth_headers(full_url))
-        resp = self.session.get(url, headers=headers, params=params)
-        if not resp.ok:
-            if resp.status_code == httplib.NOT_FOUND:
-                raise LookupError('Resource {0} not found'.format(url))
-            else:
-                msg = '{0} {1}'.format(resp.status_code, resp.text)
-                raise ImdbAPIError(msg)
-        resp_data = resp.content.decode('utf-8')
-        try:
-            resp_dict = json.loads(resp_data)
-        except ValueError:
-            resp_dict = self._parse_dirty_json(data=resp_data, query=query)
+        """Return the legacy resource for ``url``, built from GraphQL."""
+        return Fetcher(self).fetch(urlparse(url).path, params)
 
-        if resp_dict.get('error'):
-            return None
-        return resp_dict
+    def _graphql(self, query, variables=None):
+        language = self.locale.replace('_', '-')
+        headers = {
+            'Accept-Language': self.locale,
+            'Content-Type': 'application/json',
+            'x-imdb-client-name': GRAPHQL_CLIENT_NAME,
+            'x-imdb-user-country': self.region,
+            'x-imdb-user-language': language,
+        }
+        resp = self.session.post(
+            GRAPHQL_URI,
+            json={'query': query, 'variables': variables or {}},
+            headers=headers,
+            timeout=30,
+        )
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = None
+        data = payload.get('data') if isinstance(payload, dict) else None
+        if not resp.ok or not data:
+            msg = '{0} {1}'.format(resp.status_code, resp.text)
+            raise ImdbAPIError(msg)
+        # Partial errors still carry usable data, the builders skip nulls.
+        return data
+
+    def _graphql_cached(self, query, variables):
+        """``_graphql`` with a ``cache_ttl`` second memory cache."""
+        key = ('graphql', query, tuple(sorted(variables.items())))
+        return self._cached(
+            key, lambda: self._graphql(query=query, variables=variables)
+        )
 
     def _redirection_title_check(self, imdb_id):
         if self.is_redirection_title(imdb_id):

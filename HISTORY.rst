@@ -6,7 +6,18 @@ Release History
 5.8.3 (unreleased)
 ++++++++++++++++++
 
-- Nothing changed yet.
+- Fixed ``403 Client Error: Forbidden`` from every non-search method. IMDb stopped issuing
+  temporary credentials for the signed ``api.imdbws.com`` iOS web service, so the client now
+  reads from IMDb's GraphQL API (``api.graphql.imdb.com``) and rebuilds the response
+  dictionaries the old endpoints returned. Client and facade methods, signatures and response
+  keys are unchanged.
+- Differences from the old service: fields GraphQL does not offer are ``None``
+  (``userRating``, ``userScore``, ``userRatingCount``, ``bottomRank``, ``adWidgets``,
+  ``releaseDetails``, ``reviewsTeaser``, ``hasContentGuide``); a person's ``gender`` is inferred
+  from their actor/actress credits, then their biography, and is ``None`` when neither says;
+  ``get_title_user_reviews`` returns the first 25 reviews, news and videos the first 100 items
+  and images the first 250; ``get_popular_titles`` ranks by popularity across all title types.
+- A facade ``get_title`` for a film now takes 3 HTTP requests instead of 6.
 
 
 5.8.2 (2026-12-14)

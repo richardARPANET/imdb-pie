@@ -3,7 +3,8 @@ ImdbPie
 
 |PyPI| |Python Versions|
 
-Python IMDB client using the IMDB JSON web service made available for their iOS application.
+Python IMDB client using IMDb's GraphQL API, returning the response shapes of the retired
+JSON web service that was made available for their iOS application.
 
 API Terminology
 ---------------
